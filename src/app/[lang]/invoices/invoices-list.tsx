@@ -12,7 +12,7 @@ import { DirectInvoiceForm } from "./direct-invoice-form"
 interface Customer { id: string; full_name: string }
 interface Vehicle { id: string; customer_id: string; make: string; model: string; plate_number: string }
 
-interface Invoice { id: string; invoice_number: string; status: string; issue_date: string; due_date: string | null; subtotal: number; discount: number; tax: number; total: number; paid_amount: number; remaining_amount: number; notes: string | null; source: string; walk_in_customer_name: string | null; walk_in_customer_phone: string | null; job_cards?: { job_number: string; customers: { full_name: string } | null; vehicles: { make: string; model: string; plate_number: string } | null } }
+interface Invoice { id: string; invoice_number: string; status: string; issue_date: string; due_date: string | null; subtotal: number; discount: number; tax: number; total: number; paid_amount: number; remaining_amount: number; notes: string | null; source: string; walk_in_customer_name: string | null; walk_in_customer_phone: string | null; customers?: { full_name: string; phone: string | null } | null; vehicles?: { make: string; model: string; plate_number: string } | null; job_cards?: { job_number: string; customers: { full_name: string } | null; vehicles: { make: string; model: string; plate_number: string } | null } | null }
 interface PendingEstimate { id: string; estimate_number: string; job_card_id: string; total: number; job_cards: { customer_id: string; customers: { full_name: string } | null } }
 interface Props { invoices: Invoice[]; pendingEstimates: PendingEstimate[]; customers: Customer[]; vehicles: Vehicle[]; lang: string; translations: Record<string, string>; commonTranslations: Record<string, string> }
 
@@ -36,11 +36,16 @@ export function InvoicesList({ invoices: initial, pendingEstimates, customers, v
 
   const getCustomerDisplay = (inv: Invoice): string => {
     if (inv.walk_in_customer_name) return inv.walk_in_customer_name
+    if (inv.customers?.full_name) return inv.customers.full_name
     if (inv.job_cards?.customers?.full_name) return inv.job_cards.customers.full_name
     return "—"
   }
 
   const getVehicleDisplay = (inv: Invoice): string => {
+    if (inv.vehicles) {
+      const v = inv.vehicles
+      return `${v.make} ${v.model} (${v.plate_number})`
+    }
     if (inv.job_cards?.vehicles) {
       const v = inv.job_cards.vehicles
       return `${v.make} ${v.model} (${v.plate_number})`
@@ -60,7 +65,7 @@ export function InvoicesList({ invoices: initial, pendingEstimates, customers, v
     try {
       const { data: fullEst } = await supabase
         .from("estimates")
-        .select("*, estimate_items(*)")
+        .select("*, job_cards!inner(customer_id, vehicle_id), estimate_items(*)")
         .eq("id", selectedEstimate)
         .single()
       if (!fullEst) throw new Error("Estimate not found")
@@ -72,9 +77,12 @@ export function InvoicesList({ invoices: initial, pendingEstimates, customers, v
       const invTax = fullEst.tax || 0
       const invTotal = Math.max(0, itemsSubtotal - invDisc + invTax)
 
+      const jc = (fullEst as any).job_cards as { customer_id: string; vehicle_id: string } | null
       const invNumber = `INV-${Date.now().toString(36).toUpperCase()}`
       const { data: invoice, error: invError } = await supabase.from("invoices").insert({
-        invoice_number: invNumber, job_card_id: fullEst.job_card_id, source: "estimate",
+        invoice_number: invNumber, job_card_id: fullEst.job_card_id,
+        customer_id: jc?.customer_id || null, vehicle_id: jc?.vehicle_id || null,
+        source: "estimate",
         status: "unpaid", issue_date: new Date().toISOString().split("T")[0],
         subtotal: fullEst.subtotal, discount: invDisc, tax: invTax,
         total: invTotal, paid_amount: 0, remaining_amount: invTotal,
@@ -98,7 +106,7 @@ export function InvoicesList({ invoices: initial, pendingEstimates, customers, v
 
       const { data: newInvoice } = await supabase
         .from("invoices")
-        .select("*, job_cards(job_number, customers(full_name), vehicles(make, model, plate_number))")
+        .select("*, customers!left(full_name, phone), vehicles!left(make, model, plate_number), job_cards!left(job_number, customers!left(full_name, phone), vehicles!left(make, model, plate_number))")
         .eq("id", invoice.id)
         .single()
 

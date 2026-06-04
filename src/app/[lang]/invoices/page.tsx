@@ -15,7 +15,7 @@ export default async function InvoicesPage({ params }: { params: Promise<{ lang:
 
   const { data: invoices } = await supabase
     .from("invoices")
-    .select("*, job_cards(job_number, customers(full_name), vehicles(make, model, plate_number))")
+    .select("*, customers!left(full_name, phone), vehicles!left(make, model, plate_number), job_cards!left(job_number, customers!left(full_name, phone), vehicles!left(make, model, plate_number))")
     .order("issue_date", { ascending: false })
 
   const { data: rawEstimates } = await supabase
