@@ -14,7 +14,7 @@
 - [ ] Quick action buttons link to correct pages
 - [ ] Error state handled if data fetch fails
 
-## Sidebar Navigation (17 items)
+## Sidebar Navigation (18 items)
 
 - [ ] Dashboard — `/dashboard`
 - [ ] Customers — `/customers`
@@ -32,7 +32,8 @@
 - [ ] Purchases — `/purchases`
 - [ ] Expenses — `/expenses`
 - [ ] Reports — `/reports`
-- [ ] Settings — `/settings`
+- [ ] Users — `/users` (admin only)
+- [ ] Settings — `/settings` (admin only)
 
 ## Customers
 
@@ -200,6 +201,21 @@
 - [ ] Error banner if data fetch fails
 - [ ] Empty state for no data in range
 
+## Users / Staff (admin only)
+
+- [ ] Users page only accessible to admin role
+- [ ] Non-admin users redirected or menu item hidden
+- [ ] List shows all staff with name, role, phone, status
+- [ ] Add user form creates auth user + profile
+- [ ] Form validates email, password min 6 chars, role required
+- [ ] Edit user inline with role and phone fields
+- [ ] Deactivate/reactivate toggle works
+- [ ] Cannot deactivate the last active admin
+- [ ] Cannot demote own role
+- [ ] Error messages shown on failure
+- [ ] Search filters by name/phone
+- [ ] Empty state when no users
+
 ## Settings
 
 - [ ] Admin-only access (hide from non-admin roles)
@@ -223,3 +239,10 @@
 - [ ] Error states show real Supabase error messages
 - [ ] Build passes with zero TypeScript errors
 - [ ] Mobile responsive layout works on small screens
+- [ ] Mobile: sidebar becomes off-canvas drawer with overlay backdrop
+- [ ] Mobile: hamburger menu button opens/closes sidebar
+- [ ] Mobile: clicking overlay closes sidebar
+- [ ] Mobile: clicking nav link closes sidebar
+- [ ] Mobile: main content is full width when sidebar is closed
+- [ ] RTL mobile: sidebar slides from the right
+- [ ] LTR mobile: sidebar slides from the left

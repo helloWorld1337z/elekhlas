@@ -57,7 +57,7 @@ Production-ready single-center auto service management application with Arabic/E
 
 ```bash
 npm install
-cp .env.local.example .env.local  # Add Supabase credentials
+cp .env.example .env.local  # Add Supabase credentials
 npm run dev
 ```
 

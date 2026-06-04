@@ -99,6 +99,7 @@ export async function getCenterSettings() {
   const { data } = await supabase
     .from("center_settings")
     .select("*")
+    .order("updated_at", { ascending: false })
     .limit(1)
     .single()
 
@@ -606,4 +607,112 @@ export async function createDirectInvoice(formData: FormData) {
       }))
     )
   if (itemsError) throw new Error(itemsError.message)
+}
+
+// ---- User / Staff Management ----
+
+export async function getUsers() {
+  const supabase = await createClient()
+  const { data: { user: authUser } } = await supabase.auth.getUser()
+  if (!authUser) throw new Error("Not authenticated")
+
+  const { data: caller } = await supabase.from("profiles").select("role").eq("id", authUser.id).single()
+  if (!caller || caller.role !== "admin") throw new Error("Only admins can manage users")
+
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("*")
+    .order("full_name", { ascending: true })
+  if (error) throw new Error(error.message)
+  return data
+}
+
+const createStaffUserSchema = z.object({
+  full_name: z.string().min(1),
+  email: z.string().email(),
+  password: z.string().min(6),
+  phone: z.string().nullable().optional(),
+  role: z.enum(["admin", "reception", "technician", "inventory_manager", "accountant"]),
+})
+
+export async function createStaffUser(formData: FormData) {
+  const raw: Record<string, unknown> = {}
+  formData.forEach((value, key) => { raw[key] = value })
+  const validated = createStaffUserSchema.parse(raw)
+
+  const supabase = await createClient()
+  const { data: { user: authUser } } = await supabase.auth.getUser()
+  if (!authUser) throw new Error("Not authenticated")
+
+  const { data: caller } = await supabase.from("profiles").select("role").eq("id", authUser.id).single()
+  if (!caller || caller.role !== "admin") throw new Error("Only admins can create users")
+
+  const adminClient = await createAdminClient()
+
+  const { data: authData, error: authError } = await adminClient.auth.admin.createUser({
+    email: validated.email,
+    password: validated.password,
+    email_confirm: true,
+  })
+  if (authError) throw new Error(authError.message)
+  if (!authData.user) throw new Error("Failed to create auth user")
+
+  const { error: profileError } = await supabase.from("profiles").insert({
+    id: authData.user.id,
+    full_name: validated.full_name,
+    role: validated.role,
+    phone: validated.phone || null,
+    active: true,
+  })
+  if (profileError) {
+    await adminClient.auth.admin.deleteUser(authData.user.id)
+    throw new Error(profileError.message)
+  }
+}
+
+const updateStaffUserSchema = z.object({
+  id: z.string().uuid(),
+  full_name: z.string().min(1),
+  phone: z.string().nullable().optional(),
+  role: z.enum(["admin", "reception", "technician", "inventory_manager", "accountant"]),
+  active: z.string().optional(),
+})
+
+export async function updateStaffUser(formData: FormData) {
+  const raw: Record<string, unknown> = {}
+  formData.forEach((value, key) => { raw[key] = value })
+  const validated = updateStaffUserSchema.parse(raw)
+
+  const supabase = await createClient()
+  const { data: { user: authUser } } = await supabase.auth.getUser()
+  if (!authUser) throw new Error("Not authenticated")
+
+  const { data: caller } = await supabase.from("profiles").select("role").eq("id", authUser.id).single()
+  if (!caller || caller.role !== "admin") throw new Error("Only admins can update users")
+
+  if (validated.id === authUser.id && validated.role !== (await supabase.from("profiles").select("role").eq("id", authUser.id).single()).data?.role) {
+    throw new Error("Cannot demote yourself")
+  }
+
+  if (validated.active === "false") {
+    const { count } = await supabase
+      .from("profiles")
+      .select("*", { count: "exact", head: true })
+      .eq("role", "admin")
+      .eq("active", true)
+    if (count !== null && count <= 1 && validated.id === authUser.id) {
+      throw new Error("Cannot deactivate the last active admin")
+    }
+  }
+
+  const { error } = await supabase
+    .from("profiles")
+    .update({
+      full_name: validated.full_name,
+      phone: validated.phone || null,
+      role: validated.role,
+      active: validated.active === "false" ? false : true,
+    })
+    .eq("id", validated.id)
+  if (error) throw new Error(error.message)
 }

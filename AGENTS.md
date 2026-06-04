@@ -123,6 +123,33 @@ Production-ready single-center auto service management app (GarageFlow) with Ara
 - Translation loading (`tc`) moved before profile check in all page.tsx files
 - Duplicate `tc` declarations removed (was already defined later in 15 files)
 
+### center_settings Singleton Fix
+- Migration SQL deduplicates: keeps newest row via `order by updated_at desc nulls last, created_at desc nulls last limit 1`
+- Unique singleton index: `create unique index center_settings_singleton_idx on center_settings ((true))`
+- Seed only runs when table is empty: `where not exists (select 1 from center_settings)`
+- All fetch calls order by `updated_at desc` before `.limit(1).single()`
+- `upsertCenterSettings` already had correct update-existing logic
+
+### Mobile Responsive Layout
+- Desktop sidebar remains static/always visible (`hidden lg:flex`)
+- Mobile sidebar becomes a drawer: `fixed inset-y-0`, translated off-screen when closed, slides in when open
+- Overlay backdrop blocks page content when sidebar open; click closes sidebar
+- Hamburger menu button in Topbar (`lg:hidden` toggles sidebarOpen)
+- Nav items auto-close sidebar via `onClick={onClose}`
+- RTL/LTR aware: uses `lang === "ar"` for slide direction
+
+### Documentation Created
+- README.md: full project overview, tech stack, features, setup, environment variables
+- DEPLOYMENT.md: step-by-step Vercel deployment guide with Supabase and env config
+- TESTING_CHECKLIST.md: comprehensive verification checklist for all 28 routes
+
+### Users/Staff Management
+- Admin-only route at `/users` with `UserCog` icon, `roles: ["admin"]` filter
+- Server actions: `createStaffUser` (creates auth user + profile via admin client), `updateStaffUser` (updates profile with safety checks)
+- Safety checks: no self-demotion, no deactivating last active admin
+- Client component: search, add form (email/password/role selection), inline edit, deactivate/reactivate toggle
+- Full Arabic/English translations with all form states
+
 ## Key Decisions
 - Client-side auth/profile fetch removed from AppShell; user data passed as server-side prop
 - Self-profile-insert removed from RLS; first admin created via SQL Editor
@@ -136,15 +163,17 @@ Production-ready single-center auto service management app (GarageFlow) with Ara
 - estimate-detail.tsx: `itemsSubtotal` computed from current items; discount/tax/total stored in DB
 
 ## Build Status
-- 26 routes, zero TypeScript errors
+- 28 routes, zero TypeScript errors
 - Zero missing translation keys
 - Zero hardcoded "Account Not Set Up"
 
-## What's Intentionally Not Implemented (Phase 4/5)
-- Edit action for estimate items was just added
-- Discount/tax fields were just added to estimates
-- Purchase order detail was just added
-- Photo upload is verified working
+## What's Intentionally Not Implemented (Phase 6+)
+- Multi-center / SaaS features (out of scope)
+- Email notifications for estimates/invoices
+- SMS integration
+- Customer portal (login-based)
+- Advanced analytics / charts
+- Barcode/QR scanning
 
 ## One-Time Migration Requirement
 - Run migration SQL in Supabase Editor for new RLS policies

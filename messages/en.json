@@ -10,6 +10,7 @@
     "search": "Search",
     "no_data": "No data found",
     "account_not_set_up": "Account Not Set Up",
+    "account_deactivated": "This account has been deactivated. Contact an administrator.",
     "error": "An error occurred",
     "success": "Success",
     "confirm": "Confirm",
@@ -43,7 +44,8 @@
     "purchases": "Purchases",
     "expenses": "Expenses",
     "reports": "Reports",
-    "settings": "Settings"
+    "settings": "Settings",
+    "users": "Users"
   },
   "auth": {
     "login_title": "Login",
@@ -565,5 +567,31 @@
     "total_expenses": "Total Expenses",
     "net_profit": "Net Profit",
     "no_data": "No data for selected period"
+  },
+  "users": {
+    "title": "Users",
+    "add_new": "Add User",
+    "edit": "Edit",
+    "full_name": "Full Name",
+    "email": "Email",
+    "password": "Password",
+    "phone": "Phone",
+    "role": "Role",
+    "active": "Status",
+    "admin": "Admin",
+    "reception": "Reception",
+    "technician": "Technician",
+    "inventory": "Inventory Manager",
+    "accountant": "Accountant",
+    "no_users": "No users found",
+    "save_success": "User saved successfully",
+    "save_error": "Error saving user",
+    "deactivate_confirm": "Are you sure you want to deactivate this user?",
+    "deactivate_success": "User deactivated successfully",
+    "deactivate_error": "Error deactivating user",
+    "reactivate_success": "User reactivated successfully",
+    "reactivate_error": "Error reactivating user",
+    "cannot_demote_self": "You cannot change your own role",
+    "cannot_deactivate_last_admin": "Cannot deactivate the last active admin"
   }
 }

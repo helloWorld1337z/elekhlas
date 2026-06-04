@@ -1048,10 +1048,25 @@ create policy "Authenticated users can read inspection photos"
     auth.role() = 'authenticated'
   );
 
--- 7. Seed Data (development only)
+-- 7. Center Settings — singleton enforcement and seed
+-- Deduplicate: keep only the most recently updated row
+with keep as (
+  select id from center_settings
+  order by updated_at desc nulls last, created_at desc nulls last
+  limit 1
+)
+delete from center_settings
+where id not in (select id from keep)
+and exists (select 1 from center_settings);
+
+-- Add singleton index to prevent future duplicates
+create unique index if not exists center_settings_singleton_idx
+on center_settings ((true));
+
+-- Seed only if the table is completely empty
 insert into center_settings (center_name, phone, currency, default_language)
-values ('GarageFlow Center', '+201234567890', 'EGP', 'ar')
-on conflict (id) do nothing;
+select 'GarageFlow Center', '+201234567890', 'EGP', 'ar'
+where not exists (select 1 from center_settings);
 
 -- Note: The first admin must be created via Supabase SQL Editor (runs as superuser, bypasses RLS):
 -- After creating the auth user in Supabase Auth UI, run:

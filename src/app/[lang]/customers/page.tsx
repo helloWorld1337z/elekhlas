@@ -18,16 +18,16 @@ export default async function CustomersPage({
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("full_name, role")
+    .select("full_name, role, active")
     .eq("id", authUser.id)
     .single()
 
-  if (!profile) {
+  if (!profile || !profile.active) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-garage-bg p-4">
         <div className="w-full max-w-md text-center">
-          <h1 className="text-xl font-semibold text-garage-text mb-2">{tc("account_not_set_up")}</h1>
-          <p className="text-sm text-garage-muted">{tc("account_not_set_up")}</p>
+          <h1 className="text-xl font-semibold text-garage-text mb-2">{tc(!profile ? "account_not_set_up" : "account_deactivated")}</h1>
+          <p className="text-sm text-garage-muted">{tc(!profile ? "account_not_set_up" : "account_deactivated")}</p>
         </div>
       </div>
     )

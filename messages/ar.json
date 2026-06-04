@@ -10,6 +10,7 @@
     "search": "بحث",
     "no_data": "لا توجد بيانات",
     "account_not_set_up": "الحساب غير مكتمل الإعداد",
+    "account_deactivated": "تم تعطيل هذا الحساب. يُرجى التواصل مع المدير.",
     "error": "حدث خطأ",
     "success": "تم بنجاح",
     "confirm": "تأكيد",
@@ -43,7 +44,8 @@
     "purchases": "المشتريات",
     "expenses": "المصروفات",
     "reports": "التقارير",
-    "settings": "الإعدادات"
+    "settings": "الإعدادات",
+    "users": "المستخدمين"
   },
   "auth": {
     "login_title": "تسجيل الدخول",
@@ -565,5 +567,31 @@
     "total_expenses": "إجمالي المصروفات",
     "net_profit": "صافي الربح",
     "no_data": "لا توجد بيانات للفترة المحددة"
+  },
+  "users": {
+    "title": "المستخدمين",
+    "add_new": "إضافة مستخدم",
+    "edit": "تعديل",
+    "full_name": "الاسم الكامل",
+    "email": "البريد الإلكتروني",
+    "password": "كلمة المرور",
+    "phone": "رقم الهاتف",
+    "role": "الدور",
+    "active": "الحالة",
+    "admin": "مدير",
+    "reception": "استقبال",
+    "technician": "فني",
+    "inventory": "مدير مخزون",
+    "accountant": "محاسب",
+    "no_users": "لا يوجد مستخدمين",
+    "save_success": "تم حفظ المستخدم بنجاح",
+    "save_error": "حدث خطأ أثناء حفظ المستخدم",
+    "deactivate_confirm": "هل أنت متأكد من تعطيل هذا المستخدم؟",
+    "deactivate_success": "تم تعطيل المستخدم بنجاح",
+    "deactivate_error": "حدث خطأ أثناء تعطيل المستخدم",
+    "reactivate_success": "تم إعادة تفعيل المستخدم بنجاح",
+    "reactivate_error": "حدث خطأ أثناء إعادة تفعيل المستخدم",
+    "cannot_demote_self": "لا يمكن تغيير دورك كمدير",
+    "cannot_deactivate_last_admin": "لا يمكن تعطيل آخر مدير نشط"
   }
 }

@@ -9,8 +9,8 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
   const { data: { user: authUser } } = await supabase.auth.getUser()
   if (!authUser) redirect(`/${lang}/login`)
   const tc = await getTranslations({ locale: lang, namespace: "common" })
-  const { data: profile } = await supabase.from("profiles").select("id, full_name, role").eq("id", authUser.id).single()
-  if (!profile) return <div className="flex min-h-screen items-center justify-center bg-garage-bg p-4"><div className="text-center"><h1 className="text-xl font-semibold text-garage-text mb-2">{tc("account_not_set_up")}</h1></div></div>
+  const { data: profile } = await supabase.from("profiles").select("id, full_name, role, active").eq("id", authUser.id).single()
+  if (!profile || !profile.active) return <div className="flex min-h-screen items-center justify-center bg-garage-bg p-4"><div className="text-center"><h1 className="text-xl font-semibold text-garage-text mb-2">{tc(!profile ? "account_not_set_up" : "account_deactivated")}</h1></div></div>
 
   const { data: invoice } = await supabase
     .from("invoices")
@@ -29,6 +29,7 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
   const { data: settings } = await supabase
     .from("center_settings")
     .select("*")
+    .order("updated_at", { ascending: false })
     .limit(1)
     .single()
 

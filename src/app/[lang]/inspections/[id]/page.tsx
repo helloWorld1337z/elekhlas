@@ -10,8 +10,8 @@ export default async function InspectionPage({ params }: { params: Promise<{ lan
   const { data: { user: authUser } } = await supabase.auth.getUser()
   if (!authUser) redirect(`/${lang}/login`)
   const tc = await getTranslations({ locale: lang, namespace: "common" })
-  const { data: profile } = await supabase.from("profiles").select("full_name, role, id").eq("id", authUser.id).single()
-  if (!profile) return <div>{tc("account_not_set_up")}</div>
+  const { data: profile } = await supabase.from("profiles").select("full_name, role, id, active").eq("id", authUser.id).single()
+  if (!profile || !profile.active) return <div>{tc(!profile ? "account_not_set_up" : "account_deactivated")}</div>
 
   const { data: inspection } = await supabase
     .from("inspections")

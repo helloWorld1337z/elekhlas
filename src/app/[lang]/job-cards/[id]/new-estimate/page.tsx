@@ -10,8 +10,8 @@ export default async function NewEstimatePage({ params }: { params: Promise<{ la
   const { data: { user: authUser } } = await supabase.auth.getUser()
   if (!authUser) redirect(`/${lang}/login`)
   const tc = await getTranslations({ locale: lang, namespace: "common" })
-  const { data: profile } = await supabase.from("profiles").select("id, full_name, role").eq("id", authUser.id).single()
-  if (!profile) return <div>{tc("account_not_set_up")}</div>
+  const { data: profile } = await supabase.from("profiles").select("id, full_name, role, active").eq("id", authUser.id).single()
+  if (!profile || !profile.active) return <div>{tc(!profile ? "account_not_set_up" : "account_deactivated")}</div>
 
   const { data: estRaw } = await supabase.from("estimates").select("*, estimate_items(*)").eq("job_card_id", id).eq("status", "draft").order("created_at", { ascending: false }).limit(1).maybeSingle()
   if (!estRaw) redirect(`/${lang}/job-cards/${id}`)

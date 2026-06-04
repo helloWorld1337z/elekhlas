@@ -22,7 +22,7 @@ export function AppShell({ children, user }: AppShellProps) {
         />
       )}
 
-      <Sidebar userRole={user.role} onClose={() => setSidebarOpen(false)} />
+      <Sidebar userRole={user.role} open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
       <div className="flex flex-1 flex-col overflow-hidden min-w-0">
         <Topbar user={user} onMenuClick={() => setSidebarOpen(true)} />

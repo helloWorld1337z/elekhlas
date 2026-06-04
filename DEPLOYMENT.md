@@ -67,11 +67,12 @@ The migration SQL already creates the `inspection-photos` bucket, but verify:
 
 ### 1.6 Environment Variables
 
-Copy `.env.local.example` to `.env.local`:
+Copy `.env.example` to `.env.local`:
 
 ```env
 NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key-here
+SUPABASE_SERVICE_ROLE_KEY=your-service-role-key-here
 ```
 
 ## 2. Local Development
@@ -111,6 +112,7 @@ Add these in Vercel → Project Settings → Environment Variables:
 |------|-------|
 | `NEXT_PUBLIC_SUPABASE_URL` | Your Supabase project URL |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Your Supabase anon key |
+| `SUPABASE_SERVICE_ROLE_KEY` | Your Supabase service_role key (Settings → API → service_role key) |
 
 ### 3.4 Deploy
 

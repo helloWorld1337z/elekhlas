@@ -20,11 +20,11 @@ export default async function SettingsPage({
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("full_name, role")
+    .select("full_name, role, active")
     .eq("id", authUser.id)
     .single()
 
-  if (!profile) {
+  if (!profile || !profile.active) {
     redirect(`/${lang}/login`)
   }
 
@@ -35,6 +35,7 @@ export default async function SettingsPage({
   const { data: settings } = await supabase
     .from("center_settings")
     .select("*")
+    .order("updated_at", { ascending: false })
     .limit(1)
     .single()
 

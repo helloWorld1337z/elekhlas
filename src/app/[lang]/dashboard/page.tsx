@@ -21,20 +21,20 @@ export default async function DashboardPage({
 
   const { data: profile, error: profileError } = await supabase
     .from("profiles")
-    .select("full_name, role")
+    .select("full_name, role, active")
     .eq("id", authUser.id)
     .single()
 
-  if (profileError || !profile) {
+  if (profileError || !profile || !profile.active) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-garage-bg p-4">
         <div className="w-full max-w-md text-center">
           <div className="mb-4 text-4xl">🔧</div>
           <h1 className="text-xl font-semibold text-garage-text mb-2">
-            {tc("account_not_set_up")}
+            {tc(!profile ? "account_not_set_up" : "account_deactivated")}
           </h1>
           <p className="text-sm text-garage-muted mb-6">
-            {tc("account_not_set_up")}
+            {tc(!profile ? "account_not_set_up" : "account_deactivated")}
           </p>
           <p className="text-xs text-garage-muted">
             Error: {profileError?.message || "Profile not found"}

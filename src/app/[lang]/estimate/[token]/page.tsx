@@ -15,7 +15,7 @@ export default async function EstimatePublicPage({ params }: { params: Promise<{
 
   if (!estimate) notFound()
 
-  const { data: center } = await adminClient.from("center_settings").select("center_name, logo_url").limit(1).single()
+  const { data: center } = await adminClient.from("center_settings").select("center_name, logo_url").order("updated_at", { ascending: false }).limit(1).single()
 
   const t = await getTranslations({ locale: lang, namespace: "estimates" })
   const tc = await getTranslations({ locale: lang, namespace: "common" })

@@ -10,8 +10,8 @@ export default async function InspectionTemplatesPage({ params }: { params: Prom
   const { data: { user: authUser } } = await supabase.auth.getUser()
   if (!authUser) redirect(`/${lang}/login`)
   const tc = await getTranslations({ locale: lang, namespace: "common" })
-  const { data: profile } = await supabase.from("profiles").select("full_name, role").eq("id", authUser.id).single()
-  if (!profile) return <div className="flex min-h-screen items-center justify-center bg-garage-bg p-4"><div className="text-center"><h1 className="text-xl font-semibold text-garage-text mb-2">{tc("account_not_set_up")}</h1></div></div>
+  const { data: profile } = await supabase.from("profiles").select("full_name, role, active").eq("id", authUser.id).single()
+  if (!profile || !profile.active) return <div className="flex min-h-screen items-center justify-center bg-garage-bg p-4"><div className="text-center"><h1 className="text-xl font-semibold text-garage-text mb-2">{tc(!profile ? "account_not_set_up" : "account_deactivated")}</h1></div></div>
 
   const { data: templates } = await supabase.from("inspection_templates").select("*, inspection_template_items(*)").order("created_at", { ascending: false })
 
