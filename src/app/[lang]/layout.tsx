@@ -24,7 +24,7 @@ export default async function LocaleLayout({
   const dir = isRtl ? "rtl" : "ltr"
 
   return (
-    <NextIntlClientProvider messages={messages}>
+    <NextIntlClientProvider key={lang} locale={lang} messages={messages}>
       <div dir={dir} style={{ fontFamily: isRtl ? fontAr : fontEn, minHeight: "100vh" }}>
         {children}
       </div>
