@@ -1,0 +1,68 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme {
+  --color-garage-bg: #f5f3ef;
+  --color-garage-surface: #ffffff;
+  --color-garage-sidebar: #2a2a2e;
+  --color-garage-sidebar-hover: #3a3a3e;
+  --color-garage-accent: #d97706;
+  --color-garage-accent-hover: #b45309;
+  --color-garage-muted: #6b7280;
+  --color-garage-border: #e5e3df;
+  --color-garage-success: #059669;
+  --color-garage-warning: #d97706;
+  --color-garage-danger: #dc2626;
+  --color-garage-info: #2563eb;
+  --color-garage-text: #1f2937;
+  --color-garage-text-secondary: #6b7280;
+  --color-garage-text-sidebar: #d1d5db;
+  --color-garage-text-sidebar-active: #ffffff;
+  --color-garage-status-new: #6366f1;
+  --color-garage-status-inspection: #2563eb;
+  --color-garage-status-waiting: #d97706;
+  --color-garage-status-approved: #059669;
+  --color-garage-status-progress: #7c3aed;
+  --color-garage-status-parts: #dc2626;
+  --color-garage-status-quality: #0891b2;
+  --color-garage-status-ready: #059669;
+  --color-garage-status-delivered: #6b7280;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  background-color: var(--color-garage-bg);
+  color: var(--color-garage-text);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-garage-border);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-garage-muted);
+}
+
+[dir="rtl"] {
+  text-align: right;
+}
+
+[dir="ltr"] {
+  text-align: left;
+}
