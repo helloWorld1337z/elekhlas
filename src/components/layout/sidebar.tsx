@@ -2,8 +2,9 @@
 
 import Link from "next/link"
 import { useParams, usePathname } from "next/navigation"
-import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
+import arMessages from "../../../messages/ar.json"
+import enMessages from "../../../messages/en.json"
 import {
   LayoutDashboard,
   Users,
@@ -58,10 +59,13 @@ interface SidebarProps {
 }
 
 export function Sidebar({ userRole, open, onClose }: SidebarProps) {
-  const t = useTranslations("nav")
   const pathname = usePathname()
   const params = useParams()
   const lang = params.lang as string
+
+  const messages = lang === "ar" ? (arMessages as any) : (enMessages as any)
+  const navMsgs: Record<string, string> = messages.nav || {}
+  const t = (key: string) => navMsgs[key] || key
 
   const visibleItems = navItems.filter(
     (item) => !item.roles || item.roles.includes(userRole)
