@@ -34,7 +34,7 @@ export default async function WorkshopPage({
   const query = supabase
     .from("job_cards")
     .select("*, customers(full_name), vehicles(make, model, plate_number), profiles!job_cards_technician_id_fkey(full_name)")
-    .not("status", "in", "('delivered','cancelled')")
+    .in("status", ["new", "in_progress", "waiting_parts", "ready"])
     .order("created_at", { ascending: false })
 
   if (profile.role === "technician") {

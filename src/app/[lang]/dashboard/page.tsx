@@ -67,7 +67,7 @@ export default async function DashboardPage({
   const { count: activeJobs } = await supabase
     .from("job_cards")
     .select("*", { count: "exact", head: true })
-    .not("status", "in", "('delivered','cancelled')")
+    .in("status", ["new", "in_progress", "waiting_parts", "ready"])
 
   const { data: todayAppts } = await supabase
     .from("appointments")
