@@ -373,6 +373,11 @@ alter table invoices add column if not exists walk_in_customer_name text;
 alter table invoices add column if not exists walk_in_customer_phone text;
 alter table invoices alter column source set default 'estimate';
 
+-- Add status check constraint (re-runnable)
+alter table invoices drop constraint if exists invoices_status_check;
+alter table invoices add constraint invoices_status_check
+  check (status in ('unpaid', 'partial', 'paid', 'cancelled', 'voided'));
+
 -- Invoice Items
 create table if not exists invoice_items (
   id uuid primary key default gen_random_uuid(),

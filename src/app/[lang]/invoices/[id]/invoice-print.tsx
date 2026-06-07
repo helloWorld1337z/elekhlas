@@ -230,28 +230,35 @@ export function InvoicePrintView({ invoice, items, settings, customerData, vehic
         total: item.total,
       }))))
 
-      await updateInvoice(formData)
-      setStatus({ type: "success", message: t.edit_success })
-      setShowEditModal(false)
-      router.refresh()
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : t.edit_error
-      if (msg.startsWith("PAYMENT_EXCEEDS_TOTAL:")) {
-        const parts = msg.split(":")
-        setStatus({ type: "error", message: `${t.payment_exceeds_total} (Paid: ${parts[1]}, New Total: ${parts[2]})` })
+      const result = await updateInvoice(formData)
+      if (result.error) {
+        if (result.paymentExceedsTotal) {
+          setStatus({ type: "error", message: `${t.payment_exceeds_total} (Paid: ${result.paymentExceedsTotal.paid}, New Total: ${result.paymentExceedsTotal.newTotal})` })
+        } else {
+          setStatus({ type: "error", message: result.error })
+        }
       } else {
-        setStatus({ type: "error", message: msg })
+        setStatus({ type: "success", message: t.edit_success })
+        setShowEditModal(false)
+        router.refresh()
       }
+    } catch (e) {
+      setStatus({ type: "error", message: e instanceof Error ? e.message : t.edit_error })
     } finally { setSaving(false) }
   }
 
   const handleDelete = async () => {
     setSaving(true); setStatus(null)
     try {
-      await deleteInvoice(invoice.id)
-      setStatus({ type: "success", message: t.delete_success })
-      setShowDeleteConfirm(false)
-      setTimeout(() => router.push(`/${lang}/invoices`), 1000)
+      const result = await deleteInvoice(invoice.id)
+      if (result.error) {
+        setStatus({ type: "error", message: result.error })
+      } else {
+        setStatus({ type: "success", message: t.delete_success })
+        setShowDeleteConfirm(false)
+        setTimeout(() => router.push(`/${lang}/invoices`), 1000)
+        return
+      }
     } catch (e) {
       setStatus({ type: "error", message: e instanceof Error ? e.message : t.delete_error })
     } finally { setSaving(false) }
@@ -260,10 +267,14 @@ export function InvoicePrintView({ invoice, items, settings, customerData, vehic
   const handleVoid = async () => {
     setSaving(true); setStatus(null)
     try {
-      await voidInvoice(invoice.id)
-      setStatus({ type: "success", message: t.void_success })
-      setShowVoidConfirm(false)
-      router.refresh()
+      const result = await voidInvoice(invoice.id)
+      if (result.error) {
+        setStatus({ type: "error", message: result.error })
+      } else {
+        setStatus({ type: "success", message: t.void_success })
+        setShowVoidConfirm(false)
+        router.refresh()
+      }
     } catch (e) {
       setStatus({ type: "error", message: e instanceof Error ? e.message : t.void_error })
     } finally { setSaving(false) }
