@@ -444,22 +444,23 @@ create table if not exists audit_logs (
 -- 2. Indexes
 create index if not exists idx_profiles_role on profiles(role);
 
--- 3. Grants for authenticated role
+-- 3. Grants for authenticated and service_role
 -- Supabase does not auto-grant permissions when "Automatically expose new tables" is disabled.
 -- These grants are required for authenticated users to access any table/function.
+-- Service role also needs explicit grants for table operations via admin client.
 -- RLS policies (section 4) provide row-level security on top of these base grants.
-grant usage on schema public to authenticated;
-grant select, insert, update, delete on all tables in schema public to authenticated;
-grant usage, select on all sequences in schema public to authenticated;
-grant execute on all functions in schema public to authenticated;
+grant usage on schema public to authenticated, service_role;
+grant select, insert, update, delete on all tables in schema public to authenticated, service_role;
+grant usage, select on all sequences in schema public to authenticated, service_role;
+grant execute on all functions in schema public to authenticated, service_role;
 
 -- Default privileges for future tables/functions created by the database owner
 alter default privileges for role postgres in schema public
-  grant select, insert, update, delete on tables to authenticated;
+  grant select, insert, update, delete on tables to authenticated, service_role;
 alter default privileges for role postgres in schema public
-  grant usage, select on sequences to authenticated;
+  grant usage, select on sequences to authenticated, service_role;
 alter default privileges for role postgres in schema public
-  grant execute on functions to authenticated;
+  grant execute on functions to authenticated, service_role;
 create index if not exists idx_customers_phone on customers(phone);
 create index if not exists idx_customers_full_name on customers(full_name);
 create index if not exists idx_vehicles_plate_number on vehicles(plate_number);
@@ -909,6 +910,7 @@ create policy "Admin and accountant can manage invoices"
   on invoices for insert
   with check (get_user_role() in ('admin', 'accountant'));
 
+drop policy if exists "Admin and accountant can update invoices" on invoices;
 drop policy if exists "Only admins can update invoices" on invoices;
 create policy "Only admins can update invoices"
   on invoices for update
@@ -930,11 +932,13 @@ create policy "Admin and accountant can manage invoice_items"
   on invoice_items for insert
   with check (get_user_role() in ('admin', 'accountant'));
 
+drop policy if exists "Admin and accountant can update invoice_items" on invoice_items;
 drop policy if exists "Only admins can update invoice_items" on invoice_items;
 create policy "Only admins can update invoice_items"
   on invoice_items for update
   using (is_admin());
 
+drop policy if exists "Admin and accountant can delete invoice_items" on invoice_items;
 drop policy if exists "Only admins can delete invoice_items" on invoice_items;
 create policy "Only admins can delete invoice_items"
   on invoice_items for delete

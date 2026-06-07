@@ -744,11 +744,13 @@ export async function voidInvoice(invoiceId: string): Promise<{ error?: string }
     const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return { error: "Not authenticated" }
-    const { data: caller } = await supabase.from("profiles").select("role").eq("id", user.id).single()
-    if (!caller || caller.role !== "admin") return { error: "Only admins can void invoices" }
+    const { data: caller } = await supabase.from("profiles").select("role, active").eq("id", user.id).single()
+    if (!caller) return { error: "Profile not found" }
+    if (caller.role !== "admin") return { error: "Only admins can void invoices" }
+    if (!caller.active) return { error: "Account is deactivated" }
 
-    const admin = createAdminClient()
-    const { error } = await admin
+    // Use regular server client — user is confirmed admin, RLS policy allows admin invoice updates
+    const { error } = await supabase
       .from("invoices")
       .update({ status: "voided", updated_at: new Date().toISOString() })
       .eq("id", invoiceId)
