@@ -27,7 +27,7 @@ export default async function ReportsPage({ params }: { params: Promise<{ lang: 
           start_date: t("start_date"), end_date: t("end_date"),
           total_revenue: t("total_revenue"), total_expenses: t("total_expenses"),
           net_profit: t("net_profit"), no_data: t("no_data"),
-          status_paid: tInv("status_paid"),
+          invoices_with_payments: t("invoices_with_payments"),
           loading: tc("loading"),
         }}
       />

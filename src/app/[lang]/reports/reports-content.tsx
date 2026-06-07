@@ -24,9 +24,9 @@ export function ReportsPage({ translations: t }: Props) {
     const fetchData = async () => {
       setLoading(true); setError(null)
       try {
-        const { data: invData } = await supabase.from("invoices").select("total, paid_amount").gte("issue_date", startDate).lte("issue_date", endDate).eq("status", "paid").neq("status", "voided")
-        const paidTotal = (invData || []).reduce((sum, inv) => sum + Number(inv.total), 0)
-        setRevenue(paidTotal)
+        const { data: invData } = await supabase.from("invoices").select("total, paid_amount, status").gte("issue_date", startDate).lte("issue_date", endDate).in("status", ["paid", "partial"]).gt("paid_amount", 0)
+        const collectedRevenue = (invData || []).reduce((sum, inv) => sum + Number(inv.paid_amount), 0)
+        setRevenue(collectedRevenue)
         setInvoiceCount(invData?.length || 0)
 
         const { data: expData } = await supabase.from("expenses").select("amount").gte("expense_date", startDate).lte("expense_date", endDate)
@@ -68,7 +68,7 @@ export function ReportsPage({ translations: t }: Props) {
             <CardContent className="p-4">
               <div className="text-xs text-garage-muted mb-1">{t.revenue_report}</div>
               <div className="text-2xl font-bold text-green-600">{revenue !== null ? `${revenue.toFixed(2)} EGP` : "0.00 EGP"}</div>
-              <div className="text-xs text-garage-muted mt-1">{invoiceCount} {t.status_paid}</div>
+              <div className="text-xs text-garage-muted mt-1">{invoiceCount} {t.invoices_with_payments}</div>
             </CardContent>
           </Card>
           <Card>

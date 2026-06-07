@@ -580,7 +580,8 @@
     "total_revenue": "Total Revenue",
     "total_expenses": "Total Expenses",
     "net_profit": "Net Profit",
-    "no_data": "No data for selected period"
+    "no_data": "No data for selected period",
+    "invoices_with_payments": "Invoices with payments"
   },
   "users": {
     "title": "Users",
