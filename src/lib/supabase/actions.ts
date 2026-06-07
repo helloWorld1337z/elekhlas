@@ -609,6 +609,219 @@ export async function createDirectInvoice(formData: FormData) {
   if (itemsError) throw new Error(itemsError.message)
 }
 
+// ---- Invoice Admin Actions ----
+
+const updateInvoiceSchema = z.object({
+  invoice_id: z.string().min(1),
+  customer_id: z.string().optional().default(""),
+  vehicle_id: z.string().optional().default(""),
+  walk_in_customer_name: z.string().optional().default(""),
+  walk_in_customer_phone: z.string().optional().default(""),
+  discount: z.string().optional().default("0"),
+  tax: z.string().optional().default("0"),
+  notes: z.string().optional().default(""),
+  items: z.string().min(1, "At least one item is required"),
+})
+
+export async function updateInvoice(formData: FormData) {
+  const raw: Record<string, unknown> = {}
+  formData.forEach((value, key) => { raw[key] = value })
+  const validated = updateInvoiceSchema.parse(raw)
+
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) throw new Error("Not authenticated")
+  const { data: caller } = await supabase.from("profiles").select("role").eq("id", user.id).single()
+  if (!caller || caller.role !== "admin") throw new Error("Only admins can edit invoices")
+
+  let items: Array<{ id?: string; item_type: string; name: string; description: string; quantity: number; unit_price: number; total: number }>
+  try { items = JSON.parse(validated.items) } catch { throw new Error("Invalid items data") }
+  if (items.length === 0) throw new Error("At least one item is required")
+
+  const discount = parseFloat(validated.discount) || 0
+  const tax = parseFloat(validated.tax) || 0
+  const subtotal = items.reduce((sum, item) => sum + item.total, 0)
+  const total = Math.max(0, subtotal - discount + tax)
+
+  const admin = createAdminClient()
+
+  // Re-read current invoice state from DB
+  const { data: currentInvoice, error: readError } = await admin
+    .from("invoices")
+    .select("paid_amount, remaining_amount, status")
+    .eq("id", validated.invoice_id)
+    .single()
+  if (readError || !currentInvoice) throw new Error("Invoice not found")
+
+  if (currentInvoice.paid_amount > total) {
+    throw new Error(`PAYMENT_EXCEEDS_TOTAL:${currentInvoice.paid_amount}:${total}`)
+  }
+
+  const newRemaining = Math.max(0, total - currentInvoice.paid_amount)
+  const newStatus = currentInvoice.paid_amount >= total ? "paid" : currentInvoice.paid_amount > 0 ? "partial" : "unpaid"
+
+  const customerId = validated.customer_id || null
+  const walkInName = validated.walk_in_customer_name || null
+
+  // Update invoice
+  const { error: invError } = await admin
+    .from("invoices")
+    .update({
+      customer_id: customerId,
+      vehicle_id: validated.vehicle_id || null,
+      walk_in_customer_name: walkInName,
+      walk_in_customer_phone: validated.walk_in_customer_phone || null,
+      subtotal,
+      discount,
+      tax,
+      total,
+      remaining_amount: newRemaining,
+      status: newStatus,
+      notes: validated.notes || null,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", validated.invoice_id)
+  if (invError) throw new Error(invError.message)
+
+  // Delete existing items and re-insert
+  const { error: delItemsError } = await admin
+    .from("invoice_items")
+    .delete()
+    .eq("invoice_id", validated.invoice_id)
+  if (delItemsError) throw new Error(delItemsError.message)
+
+  if (items.length > 0) {
+    const { error: insItemsError } = await admin
+      .from("invoice_items")
+      .insert(
+        items.map((item) => ({
+          invoice_id: validated.invoice_id,
+          item_type: item.item_type,
+          name: item.name,
+          description: item.description || null,
+          quantity: item.quantity,
+          unit_price: item.unit_price,
+          total: item.total,
+        }))
+      )
+    if (insItemsError) throw new Error(insItemsError.message)
+  }
+}
+
+export async function deleteInvoice(invoiceId: string) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) throw new Error("Not authenticated")
+  const { data: caller } = await supabase.from("profiles").select("role").eq("id", user.id).single()
+  if (!caller || caller.role !== "admin") throw new Error("Only admins can delete invoices")
+
+  const admin = createAdminClient()
+
+  // Check if invoice has payments
+  const { count: paymentCount } = await admin
+    .from("payments")
+    .select("*", { count: "exact", head: true })
+    .eq("invoice_id", invoiceId)
+  if (paymentCount && paymentCount > 0) {
+    throw new Error("Cannot delete invoice with existing payments. Use void instead.")
+  }
+
+  // Hard delete items first, then invoice
+  const { error: delItems } = await admin.from("invoice_items").delete().eq("invoice_id", invoiceId)
+  if (delItems) throw new Error(delItems.message)
+
+  const { error: delInv } = await admin.from("invoices").delete().eq("id", invoiceId)
+  if (delInv) throw new Error(delInv.message)
+}
+
+export async function voidInvoice(invoiceId: string) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) throw new Error("Not authenticated")
+  const { data: caller } = await supabase.from("profiles").select("role").eq("id", user.id).single()
+  if (!caller || caller.role !== "admin") throw new Error("Only admins can void invoices")
+
+  const admin = createAdminClient()
+
+  const { error } = await admin
+    .from("invoices")
+    .update({ status: "voided", updated_at: new Date().toISOString() })
+    .eq("id", invoiceId)
+  if (error) throw new Error(error.message)
+}
+
+// ---- Payment Recording (uses admin client so invoices RLS stays admin-only) ----
+
+const recordPaymentSchema = z.object({
+  invoice_id: z.string().min(1),
+  amount: z.string().min(1),
+  payment_method: z.string().min(1),
+  payment_date: z.string().min(1),
+  reference_number: z.string().optional().default(""),
+  notes: z.string().optional().default(""),
+})
+
+export async function recordPayment(formData: FormData) {
+  const raw: Record<string, unknown> = {}
+  formData.forEach((value, key) => { raw[key] = value })
+  const validated = recordPaymentSchema.parse(raw)
+
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) throw new Error("Not authenticated")
+
+  const amount = parseFloat(validated.amount)
+  if (amount <= 0) throw new Error("Payment amount must be greater than 0")
+
+  const admin = createAdminClient()
+
+  // Re-read invoice to prevent race conditions
+  const { data: currentInvoice, error: readError } = await admin
+    .from("invoices")
+    .select("paid_amount, total")
+    .eq("id", validated.invoice_id)
+    .single()
+  if (readError || !currentInvoice) throw new Error("Invoice not found")
+
+  if (amount > (currentInvoice.total - (currentInvoice.paid_amount || 0))) {
+    throw new Error("Payment exceeds remaining balance")
+  }
+
+  const newPaid = (currentInvoice.paid_amount || 0) + amount
+  const newRemaining = Math.max(0, (currentInvoice.total || 0) - newPaid)
+  const newStatus = newRemaining <= 0 ? "paid" : "partial"
+
+  // Insert payment via admin client
+  const { data: payment, error: payError } = await admin
+    .from("payments")
+    .insert({
+      invoice_id: validated.invoice_id,
+      amount,
+      payment_method: validated.payment_method,
+      payment_date: validated.payment_date,
+      reference_number: validated.reference_number || null,
+      notes: validated.notes || null,
+      created_by: user.id,
+    })
+    .select("*, invoices!inner(invoice_number, total, remaining_amount, customers(full_name))")
+    .single()
+  if (payError) throw new Error(payError.message)
+
+  // Update invoice via admin client
+  const { error: invError } = await admin
+    .from("invoices")
+    .update({
+      paid_amount: newPaid,
+      remaining_amount: newRemaining,
+      status: newStatus,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", validated.invoice_id)
+  if (invError) throw new Error(invError.message)
+
+  return payment
+}
+
 // ---- User / Staff Management ----
 
 export async function getUsers() {

@@ -19,6 +19,7 @@ type ViewMode = "list" | "create" | "edit"
 interface Props {
   customers: Customer[]
   lang: string
+  userRole: string
   translations: Record<string, string>
 }
 
@@ -34,7 +35,7 @@ const customerSchema = z.object({
 
 type FormValues = z.input<typeof customerSchema>
 
-export function CustomersList({ customers: initialCustomers, lang, translations: t }: Props) {
+export function CustomersList({ customers: initialCustomers, lang, userRole, translations: t }: Props) {
   const router = useRouter()
   const [mode, setMode] = useState<ViewMode>("list")
   const [editingId, setEditingId] = useState<string | null>(null)
@@ -273,25 +274,27 @@ export function CustomersList({ customers: initialCustomers, lang, translations:
                     <Button variant="ghost" size="sm" onClick={() => startEdit(customer)}>
                       <Pencil className="h-3.5 w-3.5" />
                     </Button>
-                    {customer.active ? (
-                      confirmId === customer.id ? (
-                        <div className="flex gap-1">
-                          <Button size="sm" variant="destructive" onClick={() => handleDeactivate(customer.id)}>
-                            {t.deactivate}
+                    {(userRole === "admin" || userRole === "reception") && (
+                      customer.active ? (
+                        confirmId === customer.id ? (
+                          <div className="flex gap-1">
+                            <Button size="sm" variant="destructive" onClick={() => handleDeactivate(customer.id)}>
+                              {t.deactivate}
+                            </Button>
+                            <Button size="sm" variant="outline" onClick={() => setConfirmId(null)}>
+                              {t.cancel}
+                            </Button>
+                          </div>
+                        ) : (
+                          <Button variant="ghost" size="sm" onClick={() => setConfirmId(customer.id)}>
+                            <Ban className="h-3.5 w-3.5" />
                           </Button>
-                          <Button size="sm" variant="outline" onClick={() => setConfirmId(null)}>
-                            {t.cancel}
-                          </Button>
-                        </div>
+                        )
                       ) : (
-                        <Button variant="ghost" size="sm" onClick={() => setConfirmId(customer.id)}>
-                          <Ban className="h-3.5 w-3.5" />
+                        <Button variant="ghost" size="sm" onClick={() => handleReactivate(customer.id)}>
+                          <CheckCircle className="h-3.5 w-3.5" />
                         </Button>
                       )
-                    ) : (
-                      <Button variant="ghost" size="sm" onClick={() => handleReactivate(customer.id)}>
-                        <CheckCircle className="h-3.5 w-3.5" />
-                      </Button>
                     )}
                   </div>
                 </div>

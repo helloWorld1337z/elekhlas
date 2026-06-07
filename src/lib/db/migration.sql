@@ -571,15 +571,15 @@ create policy "Authenticated users can read customers"
   on customers for select
   using (auth.role() = 'authenticated');
 
-drop policy if exists "Reception and admin can insert customers" on customers;
-create policy "Reception and admin can insert customers"
+drop policy if exists "Reception, admin, and accountant can insert customers" on customers;
+create policy "Reception, admin, and accountant can insert customers"
   on customers for insert
-  with check (get_user_role() in ('admin', 'reception'));
+  with check (get_user_role() in ('admin', 'reception', 'accountant'));
 
-drop policy if exists "Reception and admin can update customers" on customers;
-create policy "Reception and admin can update customers"
+drop policy if exists "Reception, admin, and accountant can update customers" on customers;
+create policy "Reception, admin, and accountant can update customers"
   on customers for update
-  using (get_user_role() in ('admin', 'reception'));
+  using (get_user_role() in ('admin', 'reception', 'accountant'));
 
 -- Vehicles
 drop policy if exists "Authenticated users can read vehicles" on vehicles;
@@ -904,10 +904,15 @@ create policy "Admin and accountant can manage invoices"
   on invoices for insert
   with check (get_user_role() in ('admin', 'accountant'));
 
-drop policy if exists "Admin and accountant can update invoices" on invoices;
-create policy "Admin and accountant can update invoices"
+drop policy if exists "Only admins can update invoices" on invoices;
+create policy "Only admins can update invoices"
   on invoices for update
-  using (get_user_role() in ('admin', 'accountant'));
+  using (is_admin());
+
+drop policy if exists "Only admins can delete invoices" on invoices;
+create policy "Only admins can delete invoices"
+  on invoices for delete
+  using (is_admin());
 
 -- Invoice Items
 drop policy if exists "Authenticated users can read invoice_items" on invoice_items;
@@ -920,15 +925,15 @@ create policy "Admin and accountant can manage invoice_items"
   on invoice_items for insert
   with check (get_user_role() in ('admin', 'accountant'));
 
-drop policy if exists "Admin and accountant can update invoice_items" on invoice_items;
-create policy "Admin and accountant can update invoice_items"
+drop policy if exists "Only admins can update invoice_items" on invoice_items;
+create policy "Only admins can update invoice_items"
   on invoice_items for update
-  using (get_user_role() in ('admin', 'accountant'));
+  using (is_admin());
 
-drop policy if exists "Admin and accountant can delete invoice_items" on invoice_items;
-create policy "Admin and accountant can delete invoice_items"
+drop policy if exists "Only admins can delete invoice_items" on invoice_items;
+create policy "Only admins can delete invoice_items"
   on invoice_items for delete
-  using (get_user_role() in ('admin', 'accountant'));
+  using (is_admin());
 
 -- Payments
 drop policy if exists "Authenticated users can read payments" on payments;

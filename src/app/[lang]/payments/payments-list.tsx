@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label"
 import { Button } from "@/components/ui/button"
 import { Search, Plus, CheckCircle, AlertCircle, X } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
+import { recordPayment } from "@/lib/supabase/actions"
 
 interface Payment { id: string; invoice_id: string; amount: number; payment_method: string; payment_date: string; reference_number: string | null; notes: string | null; invoices: { invoice_number: string; total: number; remaining_amount: number; customers: { full_name: string } | null } }
 interface UnpaidInvoice { id: string; invoice_number: string; total: number; paid_amount: number; remaining_amount: number }
@@ -32,39 +33,14 @@ export function PaymentsList({ payments: initial, unpaidInvoices, translations: 
   const handleSave = async () => {
     if (!form.invoice_id || !form.amount) return; setSaving(true); setStatus(null)
     try {
-      const amount = parseFloat(form.amount) || 0
-      if (amount <= 0) throw new Error("Payment amount must be greater than 0")
-
-      const { data: { user } } = await supabase.auth.getUser()
-      if (!user) throw new Error("Not authenticated")
-
-      const { data: payment, error: payError } = await supabase.from("payments").insert({
-        invoice_id: form.invoice_id, amount, payment_method: form.payment_method,
-        payment_date: form.payment_date, reference_number: form.reference_number || null,
-        notes: form.notes || null, created_by: user.id,
-      }).select("*, invoices!inner(invoice_number, total, remaining_amount, customers(full_name))").single()
-      if (payError) throw new Error(payError.message)
-
-      const { data: currentInvoice } = await supabase
-        .from("invoices")
-        .select("paid_amount, total")
-        .eq("id", form.invoice_id)
-        .single()
-      if (!currentInvoice) throw new Error("Invoice not found")
-
-      if (amount > (currentInvoice.total - (currentInvoice.paid_amount || 0))) {
-        throw new Error("Payment exceeds remaining balance")
-      }
-
-      const newPaid = (currentInvoice.paid_amount || 0) + amount
-      const newRemaining = (currentInvoice.total || 0) - newPaid
-      const newStatus = newRemaining <= 0 ? "paid" : "partial"
-
-      const { error: invError } = await supabase.from("invoices").update({
-        paid_amount: newPaid, remaining_amount: Math.max(0, newRemaining), status: newStatus,
-      }).eq("id", form.invoice_id)
-      if (invError) throw new Error(invError.message)
-
+      const payFormData = new FormData()
+      payFormData.append("invoice_id", form.invoice_id)
+      payFormData.append("amount", form.amount)
+      payFormData.append("payment_method", form.payment_method)
+      payFormData.append("payment_date", form.payment_date)
+      payFormData.append("reference_number", form.reference_number)
+      payFormData.append("notes", form.notes)
+      const payment = await recordPayment(payFormData)
       setPayments((prev) => [payment as Payment, ...prev])
       setStatus({ type: "success", message: t.save_success }); resetForm()
     } catch (e) { setStatus({ type: "error", message: e instanceof Error ? e.message : t.save_error })

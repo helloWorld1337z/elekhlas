@@ -45,6 +45,7 @@ export default async function CustomersPage({
       <CustomersList
         customers={customers || []}
         lang={lang}
+        userRole={profile.role}
         translations={{
           title: t("title"),
           add_new: t("add_new"),

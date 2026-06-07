@@ -24,7 +24,7 @@ export function ReportsPage({ translations: t }: Props) {
     const fetchData = async () => {
       setLoading(true); setError(null)
       try {
-        const { data: invData } = await supabase.from("invoices").select("total, paid_amount").gte("issue_date", startDate).lte("issue_date", endDate).eq("status", "paid")
+        const { data: invData } = await supabase.from("invoices").select("total, paid_amount").gte("issue_date", startDate).lte("issue_date", endDate).eq("status", "paid").neq("status", "voided")
         const paidTotal = (invData || []).reduce((sum, inv) => sum + Number(inv.total), 0)
         setRevenue(paidTotal)
         setInvoiceCount(invData?.length || 0)

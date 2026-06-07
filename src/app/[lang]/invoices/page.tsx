@@ -56,7 +56,7 @@ export default async function InvoicesPage({ params }: { params: Promise<{ lang:
           paid_amount: t("paid_amount"), remaining: t("remaining"), notes: t("notes"),
           no_invoices: t("no_invoices"), save_success: t("save_success"), save_error: t("save_error"),
           status_unpaid: t("status_unpaid"), status_partial: t("status_partial"),
-          status_paid: t("status_paid"), status_cancelled: t("status_cancelled"),
+          status_paid: t("status_paid"), status_cancelled: t("status_cancelled"), status_voided: t("status_voided"),
           create_from_estimate: t("create_from_estimate"), select_estimate: t("select_estimate"),
           create_direct: t("create_direct"), select_customer: t("select_customer"),
           walk_in: t("walk_in"), walk_in_customer_name: t("walk_in_customer_name"),

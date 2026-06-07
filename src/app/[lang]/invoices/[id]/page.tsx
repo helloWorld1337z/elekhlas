@@ -54,6 +54,19 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
     vehicleData = veh
   }
 
+  // Fetch customers and vehicles for edit form (admin)
+  const { data: allCustomers } = await supabase
+    .from("customers")
+    .select("id, full_name")
+    .eq("active", true)
+    .order("full_name", { ascending: true })
+
+  const { data: allVehicles } = await supabase
+    .from("vehicles")
+    .select("id, customer_id, make, model, plate_number")
+    .eq("active", true)
+    .order("make", { ascending: true })
+
   const t = await getTranslations({ locale: lang, namespace: "invoices" })
 
   return (
@@ -64,6 +77,9 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
       customerData={customerData}
       vehicleData={vehicleData}
       lang={lang}
+      userRole={profile.role}
+      allCustomers={allCustomers || []}
+      allVehicles={allVehicles || []}
       t={{
         invoice_number: t("invoice_number"),
         customer: t("customer"),
@@ -88,6 +104,7 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
         status_partial: t("status_partial"),
         status_paid: t("status_paid"),
         status_cancelled: t("status_cancelled"),
+        status_voided: t("status_voided"),
         invoice_label: t("invoice_label"),
         customer_phone: t("customer_phone"),
         walk_in_customer_name: t("walk_in_customer_name"),
@@ -96,7 +113,24 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
         customer_information: t("customer_information"),
         no_items: t("no_items"),
         thank_you: t("thank_you"),
+        edit_invoice: t("edit_invoice"),
+        delete_invoice: t("delete_invoice"),
+        void_invoice: t("void_invoice"),
+        edit_title: t("edit_title"),
+        edit_success: t("edit_success"),
+        edit_error: t("edit_error"),
+        delete_confirm: t("delete_confirm"),
+        void_confirm: t("void_confirm"),
+        delete_success: t("delete_success"),
+        delete_error: t("delete_error"),
+        void_success: t("void_success"),
+        void_error: t("void_error"),
+        payment_exceeds_total: t("payment_exceeds_total"),
         back: tc("back"),
+        loading: tc("loading"),
+        save: tc("save"),
+        cancel: tc("cancel"),
+        deactivate: tc("deactivate"),
       }}
     />
   )
