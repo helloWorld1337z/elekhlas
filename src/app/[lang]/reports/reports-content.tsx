@@ -70,9 +70,9 @@ export function ReportsPage({ translations: t }: Props) {
   const totalExpenses = expenses.reduce((s, e) => s + Number(e.amount), 0)
   const netProfit = revenue - totalExpenses
   const accountsReceivable = allOutstanding.reduce((s, i) => s + (Number(i.total) - Number(i.paid_amount)), 0)
-  const nonVoided = invoices.filter((i) => i.status !== "voided")
-  const totalTaxes = nonVoided.reduce((s, i) => s + Number(i.tax), 0)
-  const totalDiscounts = nonVoided.reduce((s, i) => s + Number(i.discount), 0)
+  const validInvoices = invoices.filter((i) => ["paid", "partial", "unpaid"].includes(i.status))
+  const totalTaxes = validInvoices.reduce((s, i) => s + Number(i.tax), 0)
+  const totalDiscounts = validInvoices.reduce((s, i) => s + Number(i.discount), 0)
 
   const dateRangeMs = new Date(endDate).getTime() - new Date(startDate).getTime()
   const groupByMonth = dateRangeMs > 30 * 86400000
